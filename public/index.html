@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scurtător URL</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      padding: 2rem;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: #1a1a2e;
+      margin-bottom: 0.5rem;
+    }
+
+    p {
+      color: #666;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    input[type="url"] {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="url"]:focus {
+      border-color: #667eea;
+    }
+
+    button {
+      padding: 0.75rem 1.25rem;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: #5a6fd6;
+    }
+
+    button:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+
+    .result {
+      display: none;
+      background: #f0f4ff;
+      border: 1px solid #c5d0f5;
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .result.visible {
+      display: block;
+    }
+
+    .result-label {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 0.5rem;
+    }
+
+    .result-link {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .result-link a {
+      flex: 1;
+      color: #667eea;
+      font-weight: 600;
+      word-break: break-all;
+      text-decoration: none;
+    }
+
+    .result-link a:hover {
+      text-decoration: underline;
+    }
+
+    .copy-btn {
+      background: #764ba2;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .copy-btn:hover {
+      background: #653a8a;
+    }
+
+    .error {
+      display: none;
+      background: #fff0f0;
+      border: 1px solid #f5c5c5;
+      color: #c0392b;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    .error.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Scurtător URL</h1>
+    <p>Introdu un link lung și obține o versiune scurtă.</p>
+
+    <form id="form">
+      <input
+        type="url"
+        id="url"
+        placeholder="https://exemplu.com/pagina-lunga"
+        required
+      >
+      <button type="submit" id="submitBtn">Scurtează</button>
+    </form>
+
+    <div class="error" id="error"></div>
+
+    <div class="result" id="result">
+      <div class="result-label">Link scurt generat:</div>
+      <div class="result-link">
+        <a id="shortLink" href="#" target="_blank"></a>
+        <button type="button" class="copy-btn" id="copyBtn">Copiază</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("form");
+    const urlInput = document.getElementById("url");
+    const submitBtn = document.getElementById("submitBtn");
+    const result = document.getElementById("result");
+    const shortLink = document.getElementById("shortLink");
+    const copyBtn = document.getElementById("copyBtn");
+    const errorEl = document.getElementById("error");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove("visible");
+      result.classList.remove("visible");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Se procesează...";
+
+      try {
+        const response = await fetch("/shorten", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlInput.value }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.eroare || "A apărut o eroare.");
+        }
+
+        shortLink.href = data.link_scurt;
+        shortLink.textContent = data.link_scurt;
+        result.classList.add("visible");
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.classList.add("visible");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Scurtează";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(shortLink.href);
+      copyBtn.textContent = "Copiat!";
+      setTimeout(() => {
+        copyBtn.textContent = "Copiază";
+      }, 2000);
+    });
+  </script>
+</body>
+</html>

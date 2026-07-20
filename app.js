@@ -1,5 +1,6 @@
 const express = require("express");
 const redis = require("redis");
+const path = require("path");
 const client = redis.createClient({
   url: "redis://redis:6379"
 });
@@ -9,6 +10,10 @@ client.on("error", (err) => {
 client.connect();
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
+
+const links = {};
+
 function genereazaCod() {
   const caractere = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   let cod = "";
@@ -31,8 +36,10 @@ app.get("/:cod", async (req, res) => {
     res.status(404).json({ eroare: "codul nu există" });
     return;
   }
+
   res.redirect(urlLung);
 });
+
 app.listen(3000, () => {
   console.log("Serverul rulează pe portul 3000");
 });
